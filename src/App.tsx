@@ -139,6 +139,22 @@ const products: Product[] = [
     rating: "4.8 (120)",
     price: "S/ 42.90",
   },
+  {
+    image: "34c14.png",
+    tags: ["Alimento", "Cachorros"],
+    name: "Ricocan cachorros",
+    description: "Alimento completo para el crecimiento saludable de cachorros.",
+    rating: "4.8 (120)",
+    price: "S/ 42.90",
+  },
+  {
+    image: "8aab6.png",
+    tags: ["Alimento", "Cachorros"],
+    name: "De Patas cachorro de carne y cereal",
+    description: "Nutrición balanceada con carne y cereal para perros cachorros.",
+    rating: "4.6 (76)",
+    price: "S/ 29.90",
+  },
 ];
 
 function updateCarouselCurve(carousel: HTMLElement) {
@@ -161,15 +177,15 @@ function updateCarouselCurve(carousel: HTMLElement) {
   });
 }
 
-function IconButton({ src, label }: { src: string; label: string }) {
+function IconButton({ src, label, onClick }: { src: string; label: string; onClick?: () => void }) {
   return (
-    <button className="icon-button" aria-label={label}>
+    <button className="icon-button" aria-label={label} onClick={onClick}>
       <img src={`${A}/${src}`} alt="" />
     </button>
   );
 }
 
-function Header() {
+function Header({ cartCount = 0, onCartOpen }: { cartCount?: number; onCartOpen?: () => void }) {
   const [productMenuOpen, setProductMenuOpen] = useState(false);
 
   return (
@@ -229,7 +245,12 @@ function Header() {
               </span>
             )}
           </span>
-          <a href="#cuidado">Encuentra el ideal</a>
+          <a
+            href="/encuentra-el-ideal"
+            onClick={(event) => navigateTo(event, "/encuentra-el-ideal")}
+          >
+            Encuentra el ideal
+          </a>
           <a href="#aprende">Aprende</a>
           <a href="#nosotros">Nosotros</a>
           <a href="#ayuda">Ayuda</a>
@@ -248,7 +269,10 @@ function Header() {
         <div className="nav-actions">
           <IconButton src="f7eaf.svg" label="Mi cuenta" />
           <IconButton src="7eaff.svg" label="Favoritos" />
-          <IconButton src="2b086.svg" label="Carrito" />
+          <span className="cart-action">
+            <IconButton src="2b086.svg" label="Carrito" onClick={onCartOpen} />
+            {cartCount > 0 && <b>{cartCount}</b>}
+          </span>
         </div>
       </nav>
     </header>
@@ -329,7 +353,11 @@ function Hero({ panelRef }: { panelRef: React.RefObject<HTMLElement | null> }) {
           <strong>seguro</strong>
         </div>
         <div className="hero-actions">
-          <a className="button button-primary" href="#cuidado">
+          <a
+            className="button button-primary"
+            href="/encuentra-el-ideal"
+            onClick={(event) => navigateTo(event, "/encuentra-el-ideal")}
+          >
             Encuentra el ideal
           </a>
           <a
@@ -396,7 +424,11 @@ function Discovery({ panelRef }: { panelRef: React.RefObject<HTMLElement | null>
               Responde unas preguntas y te recomendaremos los productos más adecuados para tu
               mascota.
             </p>
-            <a className="button button-primary" href="#productos">
+            <a
+              className="button button-primary"
+              href="/encuentra-el-ideal"
+              onClick={(event) => navigateTo(event, "/encuentra-el-ideal")}
+            >
               Empezar ahora <span>→</span>
             </a>
           </div>
@@ -407,7 +439,17 @@ function Discovery({ panelRef }: { panelRef: React.RefObject<HTMLElement | null>
   );
 }
 
-function ProductCard({ product, className = "" }: { product: Product; className?: string }) {
+function ProductCard({
+  product,
+  className = "",
+  onAdd,
+  onDetails,
+}: {
+  product: Product;
+  className?: string;
+  onAdd?: (product: Product) => void;
+  onDetails?: (product: Product) => void;
+}) {
   return (
     <article className={`product-card ${className}`}>
       <div className="product-image">
@@ -440,9 +482,14 @@ function ProductCard({ product, className = "" }: { product: Product; className?
           {product.rating}
         </div>
         <strong>{product.price}</strong>
-        <button className="details">
+        <button className="details" type="button" onClick={() => onDetails?.(product)}>
           <img src={`${A}/4bd98.svg`} alt="" /> Ver detalles
         </button>
+        {onAdd && (
+          <button className="add-to-cart" type="button" onClick={() => onAdd(product)}>
+            Agregar al carrito
+          </button>
+        )}
       </div>
     </article>
   );
@@ -757,7 +804,11 @@ function ProductsHero({ panelRef }: { panelRef: React.RefObject<HTMLElement | nu
           <a className="button button-light" href="#catalogo">
             Explorar productos
           </a>
-          <a className="button button-primary" href="#mascotas">
+          <a
+            className="button button-primary"
+            href="/encuentra-el-ideal"
+            onClick={(event) => navigateTo(event, "/encuentra-el-ideal")}
+          >
             Encuentra el ideal
           </a>
         </div>
@@ -803,11 +854,89 @@ const productCategories = [
   },
 ];
 
+type PetFact = {
+  name: string;
+  image: string;
+  icon: string;
+  factArt: string;
+  color: string;
+  tint: string;
+};
+
+function PetFactCard({ pet }: { pet: PetFact }) {
+  const [hovered, setHovered] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const open = hovered || expanded;
+  const factId = `pet-fact-${pet.name.toLocaleLowerCase()}`;
+  const toggleExpanded = () => {
+    if (expanded) setHovered(false);
+    setExpanded(!expanded);
+  };
+
+  return (
+    <article
+      className={`pet-card-zone${open ? " is-fact-open" : ""}`}
+      style={{ color: pet.color }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <button className="pet-select" type="button" aria-label={`Elegir ${pet.name}`}>
+        <img className="pet-image" src={`${A}/${pet.image}`} alt={pet.name} />
+        <span style={{ backgroundColor: pet.tint, borderColor: pet.color }}>
+          <img src={`${A}/${pet.icon}`} alt="" />
+          {pet.name}
+        </span>
+      </button>
+      <button
+        className="pet-fact-toggle"
+        type="button"
+        aria-expanded={open}
+        aria-controls={factId}
+        onClick={toggleExpanded}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          toggleExpanded();
+        }}
+      >
+        ¿Sabías que?
+      </button>
+      <div className="pet-fact-slot">
+        <div className="pet-fact" id={factId} aria-hidden={!open}>
+          <img src={`${A}/${pet.factArt}`} alt="" />
+          <p>Tus perros pueden identificar tu voz entre muchas otras.</p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function PetPicker({ panelRef }: { panelRef: React.RefObject<HTMLElement | null> }) {
-  const pets = [
-    { name: "Perro", image: "fff8d.png", color: "#f0440d", tint: "#ffded3" },
-    { name: "Gato", image: "76c0f.png", color: "#2a92d1", tint: "#d6edff" },
-    { name: "Exótico", image: "4a9b4.png", color: "#165d42", tint: "#bee8d8" },
+  const pets: PetFact[] = [
+    {
+      name: "Perro",
+      image: "fff8d.png",
+      icon: "bf636.svg",
+      factArt: "839e6.svg",
+      color: "#f0440d",
+      tint: "#ffded3",
+    },
+    {
+      name: "Gato",
+      image: "76c0f.png",
+      icon: "cc31f.svg",
+      factArt: "dd8e6.svg",
+      color: "#2a92d1",
+      tint: "#d6edff",
+    },
+    {
+      name: "Exótico",
+      image: "4a9b4.png",
+      icon: "7e354.svg",
+      factArt: "bd7d1.svg",
+      color: "#165d42",
+      tint: "#bee8d8",
+    },
   ];
 
   return (
@@ -821,13 +950,35 @@ function PetPicker({ panelRef }: { panelRef: React.RefObject<HTMLElement | null>
       </div>
       <div className="pet-grid">
         {pets.map((pet) => (
-          <button className="pet-card" style={{ color: pet.color }} key={pet.name}>
-            <img src={`${A}/${pet.image}`} alt={pet.name} />
-            <span style={{ backgroundColor: pet.tint, borderColor: pet.color }}>{pet.name}</span>
-          </button>
+          <PetFactCard pet={pet} key={pet.name} />
         ))}
       </div>
     </section>
+  );
+}
+
+function CareTitle() {
+  let letterIndex = 0;
+
+  return (
+    <h2 className="care-title" aria-label="Cada cuidado cuenta">
+      {["Cada", "cuidado", "cuenta"].map((line) => (
+        <span className="care-line" aria-hidden="true" key={line}>
+          {Array.from(line).map((letter) => {
+            const delay = letterIndex++ * 18;
+            return (
+              <span
+                className="care-letter"
+                style={{ "--letter-delay": `${delay}ms` } as React.CSSProperties}
+                key={`${letter}-${delay}`}
+              >
+                {letter}
+              </span>
+            );
+          })}
+        </span>
+      ))}
+    </h2>
   );
 }
 
@@ -839,7 +990,7 @@ function ProductsCategories({ panelRef }: { panelRef: React.RefObject<HTMLElemen
       ref={panelRef}
     >
       <div className="products-category-copy">
-        <h2 className="reveal-subtitle">Cada cuidado cuenta</h2>
+        <CareTitle />
         <p>Encuentra todo lo que tu mascota necesita organizado por categoría.</p>
         <a className="button button-primary" href="#catalogo">
           Ver todas las categorías <span>→</span>
@@ -847,14 +998,19 @@ function ProductsCategories({ panelRef }: { panelRef: React.RefObject<HTMLElemen
       </div>
       <div className="products-category-grid">
         {productCategories.map((category) => (
-          <article style={{ backgroundColor: category.color }} key={category.title}>
+          <a
+            className="product-category-card"
+            href="#catalogo"
+            style={{ backgroundColor: category.color }}
+            key={category.title}
+          >
             <img src={`${A}/${category.image}`} alt="" />
             <div>
               <h3>{category.title}</h3>
               <p>{category.text}</p>
               <span>→</span>
             </div>
-          </article>
+          </a>
         ))}
       </div>
     </section>
@@ -945,7 +1101,392 @@ function ProductsCatalog({ panelRef }: { panelRef: React.RefObject<HTMLElement |
   );
 }
 
-function ProductsPage() {
+type Species = "Perro" | "Gato" | "Exótico";
+type PetAge = "Cachorro" | "Adulto" | "Senior";
+type PetNeed = "Higiene y baño" | "Pelaje y belleza" | "Salud y bienestar" | "Alimentación";
+
+type SurveyChoice = {
+  label: string;
+  image: string;
+  color: string;
+  tint: string;
+  icon?: string;
+};
+
+const speciesChoices: SurveyChoice[] = [
+  {
+    label: "Perro",
+    image: "fff8d.png",
+    icon: "1ffc6.svg",
+    color: "#f0440d",
+    tint: "#ffded3",
+  },
+  {
+    label: "Gato",
+    image: "76c0f.png",
+    icon: "4c9e6.svg",
+    color: "#2a92d1",
+    tint: "#d6edff",
+  },
+  {
+    label: "Exótico",
+    image: "4a9b4.png",
+    icon: "28df4.svg",
+    color: "#0b5c44",
+    tint: "#cfe3dc",
+  },
+];
+
+const ageImages: Record<Species, string[]> = {
+  Perro: ["fff8d.png", "427cf.png", "b25cc.png"],
+  Gato: ["5e8a9.png", "76c0f.png", "a56fc.png"],
+  Exótico: ["64eb9.png", "4a9b4.png", "e7285.png"],
+};
+
+const needChoices: SurveyChoice[] = [
+  { label: "Higiene y baño", image: "50ba3.png", color: "#2a92d1", tint: "#d6edff" },
+  { label: "Pelaje y belleza", image: "069e3.png", color: "#c87f00", tint: "#fdd8a8" },
+  { label: "Salud y bienestar", image: "6c285.png", color: "#f0440d", tint: "#ffded3" },
+  { label: "Alimentación", image: "b1e92.png", color: "#0b5c44", tint: "#cfe3dc" },
+];
+
+function SurveyOption({
+  choice,
+  selected,
+  onSelect,
+}: {
+  choice: SurveyChoice;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      className={`survey-option${selected ? " is-selected" : ""}`}
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      style={
+        {
+          "--option-color": choice.color,
+          "--option-tint": choice.tint,
+        } as React.CSSProperties
+      }
+    >
+      {selected && <img className="survey-selection-paw" src={`${A}/paw-cursor.png`} alt="" />}
+      <span className="survey-option-art">
+        <img src={`${A}/${choice.image}`} alt="" />
+      </span>
+      <span className="survey-option-label">
+        {choice.icon && <img src={`${A}/${choice.icon}`} alt="" />}
+        {choice.label}
+      </span>
+    </button>
+  );
+}
+
+function recommendationsFor(species: Species, age: PetAge, need: PetNeed) {
+  const byName = (...names: string[]) =>
+    names
+      .map((name) => products.find((product) => product.name === name))
+      .filter(Boolean) as Product[];
+
+  if (species === "Exótico") {
+    return byName("Ecaótic solución auricular", "Nutri-Cal", "Salaris AD3E");
+  }
+  if (need === "Alimentación" && species === "Perro" && age === "Cachorro") {
+    return byName("Ricocan cachorros", "De Patas cachorro de carne y cereal");
+  }
+  if (need === "Alimentación" && species === "Gato") {
+    return byName("Applaws para gato", "Churu (4 tubos) Pollo", "Nutri-Cal");
+  }
+  if (need === "Alimentación") {
+    return byName("Ricocan cachorros", "De Patas cachorro de carne y cereal", "Nutri-Cal");
+  }
+  if (need === "Pelaje y belleza") {
+    return byName("Shampoo neutro", "Ecaklin Shampoo 2L", "Ecaklin limpieza Cats");
+  }
+  if (need === "Salud y bienestar") {
+    return byName("Ecaderm crema regeneradora", "Ecaótic solución auricular", "Nutri-Cal");
+  }
+  return byName(
+    "Ecaklin limpieza Cats",
+    "Ecaklin cicatrizante",
+    "Spray desodorizante",
+    "Shampoo neutro",
+  );
+}
+
+function IdealPage({
+  cartCount,
+  onCartOpen,
+  onAddToCart,
+}: {
+  cartCount: number;
+  onCartOpen: () => void;
+  onAddToCart: (product: Product) => void;
+}) {
+  const stageRef = useRef<HTMLElement>(null);
+  const [step, setStep] = useState(1);
+  const [species, setSpecies] = useState<Species | null>(null);
+  const [age, setAge] = useState<PetAge | null>(null);
+  const [need, setNeed] = useState<PetNeed | null>(null);
+  const [quizAdded, setQuizAdded] = useState(false);
+  const [detailProduct, setDetailProduct] = useState<Product | null>(null);
+  const [finished, setFinished] = useState(false);
+  const [horizontalProgress, setHorizontalProgress] = useState(0);
+
+  useEffect(() => {
+    window.history.scrollRestoration = "manual";
+    scrollPageTop();
+    const timer = window.setTimeout(scrollPageTop, 0);
+    const update = () => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const travel = Math.max(1, stage.offsetHeight - window.innerHeight);
+      setHorizontalProgress(Math.max(0, Math.min(1, -stage.getBoundingClientRect().top / travel)));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    document.addEventListener("scroll", update, { capture: true, passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", update);
+      document.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  const ages = (["Cachorro", "Adulto", "Senior"] as PetAge[]).map((label, index) => {
+    const palette = speciesChoices.find((choice) => choice.label === species) ?? speciesChoices[0];
+    return {
+      label,
+      image: ageImages[species ?? "Perro"][index],
+      color: palette.color,
+      tint: palette.tint,
+      icon: palette.icon,
+    };
+  });
+  const recommendations =
+    species && age && need ? recommendationsFor(species, age, need) : ([] as Product[]);
+  const selection = step === 1 ? species : step === 2 ? age : step === 3 ? need : null;
+  const canContinue = step === 4 ? quizAdded : Boolean(selection);
+
+  const closeToHero = () => {
+    setStep(1);
+    setFinished(false);
+    window.scrollTo({ top: stageRef.current?.offsetTop ?? 0, behavior: "smooth" });
+  };
+  const next = () => {
+    if (!canContinue) return;
+    if (step < 4) {
+      setStep((value) => value + 1);
+      return;
+    }
+    setFinished(true);
+  };
+  const addRecommended = (product: Product) => {
+    onAddToCart(product);
+    setQuizAdded(true);
+  };
+
+  return (
+    <div className="page ideal-page">
+      <Header cartCount={cartCount} onCartOpen={onCartOpen} />
+      <section className="ideal-scroll-stage" ref={stageRef}>
+        <div className="ideal-sticky-viewport">
+          <div
+            className="ideal-horizontal-track"
+            style={{ transform: `translate3d(${-horizontalProgress * 100}vw, 0, 0)` }}
+          >
+            <section className="ideal-hero-panel" aria-label="Encuentra el cuidado ideal">
+              <img src={`${A}/4f327.png`} alt="" />
+              <h1>
+                Hagamos una <mark>breve encuesta</mark> para conocer a tu engreído
+              </h1>
+              <p>Desliza hacia abajo para comenzar</p>
+            </section>
+            <section
+              className={`ideal-quiz-panel${horizontalProgress < 0.98 ? " is-entering" : ""}`}
+              aria-live="polite"
+            >
+              <button
+                className="ideal-close"
+                type="button"
+                onClick={closeToHero}
+                aria-label="Cerrar"
+              >
+                <img src={`${A}/41b61.svg`} alt="" />
+              </button>
+              {finished ? (
+                <div className="survey-finished">
+                  <img src={`${A}/264d6.svg`} alt="" />
+                  <h2>¡Encuesta completada!</h2>
+                  <p>Guardamos tu selección y los productos elegidos en el carrito.</p>
+                  <button className="survey-next" type="button" onClick={onCartOpen}>
+                    Ver carrito
+                  </button>
+                </div>
+              ) : (
+                <div className={`survey-content survey-step-${step}`}>
+                  <span className="survey-step-count">Paso {step} de 4</span>
+                  <h2>
+                    {step === 1 && "¿Quién es tu compañero?"}
+                    {step === 2 && "¿Qué edad tiene?"}
+                    {step === 3 && "¿Qué necesita ahora?"}
+                    {step === 4 && "¡Encontramos su cuidado ideal!"}
+                  </h2>
+                  <p className="survey-description">
+                    {step === 1 && "Cuéntanos qué tipo de mascota tienes para aconsejarte mejor"}
+                    {step === 2 && "Así encontramos productos adecuados para su etapa de vida"}
+                    {step === 3 && "Elige su principal necesidad"}
+                    {step === 4 &&
+                      "Según las respuestas, estos productos son perfectos para tu compañero"}
+                  </p>
+
+                  {step === 1 && (
+                    <div className="survey-options">
+                      {speciesChoices.map((choice) => (
+                        <SurveyOption
+                          choice={choice}
+                          selected={species === choice.label}
+                          onSelect={() => {
+                            setSpecies(choice.label as Species);
+                            setAge(null);
+                          }}
+                          key={choice.label}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {step === 2 && (
+                    <div className="survey-options">
+                      {ages.map((choice) => (
+                        <SurveyOption
+                          choice={choice}
+                          selected={age === choice.label}
+                          onSelect={() => setAge(choice.label as PetAge)}
+                          key={choice.label}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {step === 3 && (
+                    <div className="survey-options survey-options-four">
+                      {needChoices.map((choice) => (
+                        <SurveyOption
+                          choice={choice}
+                          selected={need === choice.label}
+                          onSelect={() => setNeed(choice.label as PetNeed)}
+                          key={choice.label}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {step === 4 && (
+                    <div className="survey-results">
+                      {recommendations.map((product) => (
+                        <ProductCard
+                          product={product}
+                          className="survey-product-card"
+                          onAdd={addRecommended}
+                          onDetails={setDetailProduct}
+                          key={product.name}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  <div className="survey-controls">
+                    <img
+                      className="survey-progress"
+                      src={`${A}/${["4dab7.svg", "9b510.svg", "ada7f.svg", "aa458.svg"][step - 1]}`}
+                      alt=""
+                    />
+                    <button
+                      className="survey-next"
+                      type="button"
+                      onClick={next}
+                      disabled={!canContinue}
+                    >
+                      Siguiente <span>→</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      </section>
+      {detailProduct && (
+        <div className="product-detail-backdrop" role="presentation">
+          <section className="product-detail-modal" role="dialog" aria-modal="true">
+            <button
+              className="detail-close"
+              type="button"
+              aria-label="Cerrar detalle"
+              onClick={() => setDetailProduct(null)}
+            >
+              ×
+            </button>
+            <img src={`${A}/${detailProduct.image}`} alt={detailProduct.name} />
+            <div>
+              <span>{detailProduct.tags.join(" · ")}</span>
+              <h2>{detailProduct.name}</h2>
+              <p>{detailProduct.description}</p>
+              <strong>{detailProduct.price}</strong>
+              <button
+                className="survey-next"
+                type="button"
+                onClick={() => {
+                  addRecommended(detailProduct);
+                  setDetailProduct(null);
+                }}
+              >
+                Agregar al carrito
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CartDrawer({
+  products: cartProducts,
+  open,
+  onClose,
+}: {
+  products: Product[];
+  open: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <aside className={`cart-drawer${open ? " is-open" : ""}`} aria-hidden={!open}>
+      <div>
+        <h2>Tu carrito</h2>
+        <button type="button" onClick={onClose} aria-label="Cerrar carrito">
+          ×
+        </button>
+      </div>
+      {cartProducts.length === 0 ? (
+        <p>Aún no agregaste productos.</p>
+      ) : (
+        cartProducts.map((product) => (
+          <article key={product.name}>
+            <img src={`${A}/${product.image}`} alt="" />
+            <span>
+              <strong>{product.name}</strong>
+              {product.price}
+            </span>
+          </article>
+        ))
+      )}
+    </aside>
+  );
+}
+
+function ProductsPage({ cartCount, onCartOpen }: { cartCount: number; onCartOpen: () => void }) {
   const heroRef = useRef<HTMLElement>(null);
   const pickerRef = useRef<HTMLElement>(null);
   const categoriesRef = useRef<HTMLElement>(null);
@@ -992,7 +1533,7 @@ function ProductsPage() {
 
   return (
     <div className="page products-page">
-      <Header />
+      <Header cartCount={cartCount} onCartOpen={onCartOpen} />
       <div className="products-hero-stage">
         <ProductsHero panelRef={heroRef} />
       </div>
@@ -1006,7 +1547,7 @@ function ProductsPage() {
   );
 }
 
-function HomePage() {
+function HomePage({ cartCount, onCartOpen }: { cartCount: number; onCartOpen: () => void }) {
   const heroRef = useRef<HTMLElement>(null);
   const discoveryRef = useRef<HTMLElement>(null);
 
@@ -1050,7 +1591,7 @@ function HomePage() {
 
   return (
     <div className="page">
-      <Header />
+      <Header cartCount={cartCount} onCartOpen={onCartOpen} />
       <div className="hero-stage">
         <Hero panelRef={heroRef} />
       </div>
@@ -1079,6 +1620,10 @@ function usePageReveals(route: string) {
         const rect = node.getBoundingClientRect();
         if (rect.top < triggerLine && rect.bottom > 0) node.classList.add("is-assembled");
       });
+      document.querySelectorAll<HTMLElement>(".care-title:not(.is-bouncing)").forEach((node) => {
+        const rect = node.getBoundingClientRect();
+        if (rect.top < triggerLine && rect.bottom > 0) node.classList.add("is-bouncing");
+      });
     };
     const requestReveal = () => {
       if (!frame) frame = window.requestAnimationFrame(revealVisible);
@@ -1097,6 +1642,8 @@ function usePageReveals(route: string) {
 
 export default function App() {
   const [route, setRoute] = useState(window.location.pathname);
+  const [cartProducts, setCartProducts] = useState<Product[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
 
   useEffect(() => {
     const handleRoute = () => {
@@ -1110,5 +1657,27 @@ export default function App() {
 
   usePageReveals(route);
 
-  return route.startsWith("/productos") ? <ProductsPage /> : <HomePage />;
+  const addToCart = (product: Product) => {
+    setCartProducts((current) =>
+      current.some((item) => item.name === product.name) ? current : [...current, product],
+    );
+  };
+  const page = route.startsWith("/encuentra-el-ideal") ? (
+    <IdealPage
+      cartCount={cartProducts.length}
+      onCartOpen={() => setCartOpen(true)}
+      onAddToCart={addToCart}
+    />
+  ) : route.startsWith("/productos") ? (
+    <ProductsPage cartCount={cartProducts.length} onCartOpen={() => setCartOpen(true)} />
+  ) : (
+    <HomePage cartCount={cartProducts.length} onCartOpen={() => setCartOpen(true)} />
+  );
+
+  return (
+    <>
+      {page}
+      <CartDrawer products={cartProducts} open={cartOpen} onClose={() => setCartOpen(false)} />
+    </>
+  );
 }
