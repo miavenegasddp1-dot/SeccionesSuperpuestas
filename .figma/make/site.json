@@ -1,0 +1,10 @@
+{
+  "description": "A scroll-driven landing page where layered sections glide over one another, creating a polished, immersive way to explore the design on desktop and mobile.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
